@@ -902,9 +902,8 @@ def floodfill(
         pixels with a color different from the border color.  If not given,
         the region consists of pixels having the same color as the seed
         pixel.
-    :param thresh: Optional threshold value which specifies a maximum
-        tolerable difference of a pixel value from the 'background' in
-        order for it to be replaced. Useful for filling regions of
+    :param thresh: Maximum tolerable difference from the seed pixel's color.
+        Only used when ``border`` is omitted. Useful for filling regions of
         non-homogeneous, but similar, colors.
     """
     # based on an implementation by Eric S. Raymond
@@ -924,15 +923,19 @@ def floodfill(
         return color
 
     value = _update_color(value)
-    if _color_diff(value, background) <= thresh:
-        return  # seed point already has fill color
-
-    if border is not None:
+    if border is None:
+        if _color_diff(value, background) <= thresh:
+            return  # seed point already has fill color
+    else:
         border = _update_color(border)
+        if background == border:
+            return  # seed point is outside the region
+
     pixel[x, y] = value
     edge = {(x, y)}
-    # use a set to keep record of current and previous edge pixels
-    # to reduce memory consumption
+    # Each step crosses one edge of the four-connected grid, so already-filled
+    # neighbors can only be in the previous wave. Also track candidates inspected
+    # in this pass.
     full_edge = set()
     while edge:
         new_edge = set()
@@ -950,7 +953,7 @@ def floodfill(
                     if border is None:
                         fill = _color_diff(p, background) <= thresh
                     else:
-                        fill = p not in (value, border)
+                        fill = p != border
                     if fill:
                         pixel[s, t] = value
                         new_edge.add((s, t))

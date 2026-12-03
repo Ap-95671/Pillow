@@ -1077,6 +1077,26 @@ def test_floodfill_border(bbox: Coords) -> None:
     assert_image_equal_tofile(im, "Tests/images/imagedraw_floodfill2.png")
 
 
+@pytest.mark.parametrize("seed_x, thresh", ((0, 0), (2, 0), (0, 1)))
+def test_floodfill_border_with_existing_fill_color(seed_x: int, thresh: int) -> None:
+    # The column already painted with the fill color is inside the region.
+    # The last two columns are outside the border and stay unchanged.
+    im = Image.frombytes("L", (8, 3), b"\x00\x00\x01\x00\x00\x02\x00\x00" * 3)
+
+    ImageDraw.floodfill(im, (seed_x, 1), 1, border=2, thresh=thresh)
+
+    assert im.tobytes() == b"\x01\x01\x01\x01\x01\x02\x00\x00" * 3
+
+
+def test_floodfill_seed_on_border() -> None:
+    pixels = b"\x00\x02\x00"
+    im = Image.frombytes("L", (3, 1), pixels)
+
+    ImageDraw.floodfill(im, (1, 0), 1, border=2)
+
+    assert im.tobytes() == pixels
+
+
 @pytest.mark.parametrize("bbox", BBOX)
 def test_floodfill_thresh(bbox: Coords) -> None:
     # floodfill() is experimental
